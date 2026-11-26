@@ -1,5 +1,6 @@
 return {
     "oclay1st/maven.nvim",
+    enabled = false,
     cmd = { "Maven", "MavenInit", "MavenExec", "MavenFavorites" },
     dependencies = {
         "nvim-lua/plenary.nvim",

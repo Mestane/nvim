@@ -5,25 +5,20 @@ return {
 	},
 	opts = {
 		ensure_installed = {
-			-- Java
 			"google-java-format",
-			-- Kotlin
 			"ktlint",
-			-- Web
 			"prettier",
 			"ruff", -- "ruff-format",
 			-- "shfmt", -- "bash,mksh,shell",
 			"beautysh",
-			-- Lua
 			"stylua",
-			-- Docs / misc
 			"marksman",
 			"lemminx",
-			-- HTTP
 			"kulala-fmt",
 			"bash-language-server",
 			"css-lsp",
 			"dockerfile-language-server",
+			"docker_compose_language_service",
 			"emmet-ls",
 			"gopls",
 			"hyprls",
@@ -34,14 +29,12 @@ return {
 			"jq-lsp",
 			"json-lsp",
 			"kotlin-debug-adapter",
-			"kotlin-language-server",
-			"ktlint",
 			"lua-language-server",
 			"pyright",
 			"qmlls",
 			"rust-analyzer",
-			"svelte-language-server",
-			"tailwindcss-language-server",
+			-- "svelte-language-server",
+			-- "tailwindcss-language-server",
 			"tombi",
 			"typescript-language-server",
 			"vscode-spring-boot-tools",

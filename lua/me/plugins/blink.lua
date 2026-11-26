@@ -11,6 +11,7 @@ return {
 			"onsails/lspkind.nvim",
 			{ "nvim-mini/mini.icons", version = "*" },
 			"ribru17/blink-cmp-spell",
+			-- { dir = "~/work/blink-cmp-deps" },
 		},
 		build = function()
 			-- require("blink.cmp").build():wait(60000)
@@ -137,7 +138,8 @@ return {
 								end,
 							},
 						},
-						columns = { { "kind_icon" }, { "label", gap = 2 }, { "kind", gap = 1 } },
+						-- columns = { { "kind_icon" }, { "label", gap = 2 }, { "kind", gap = 1 } },
+						columns = { { "kind_icon" }, { "label", "label_description", gap = 2 }, { "kind", gap = 1 } },
 					},
 				},
 			},
@@ -155,19 +157,95 @@ return {
 					"snippets",
 					"git",
 					"blinkcmpavante",
-					"spell",
+					-- "spell",
+					-- "deps",
 				},
+
 				per_filetype = {
 					TelescopePrompt = {},
 					oil = {},
 					DressingInput = {},
 				},
 				providers = {
+
+					deps = {
+						name = "Dependencies",
+						module = "blink_deps",
+						async = true,
+						-- score_offset = 5,
+						opts = {
+							debug = true,
+							-- security = { enabled = true },
+							-- central = {
+							--     enabled = false,
+							-- }
+							-- central_url = "https://search.maven.org/solrsearch/select",
+							-- cache = {
+							-- 	enabled = true,
+							-- },
+						},
+					},
+
+					-- deps = {
+					-- 	name = "Dependencies",
+					-- 	module = "blink_deps",
+					-- 	-- async = true,
+					-- 	-- score_offset = 5,
+					-- 	-- timeout_ms = 8000,
+					-- 	-- min_keyword_length = 0,
+					--
+					-- 	opts = {
+					-- 		debug = true,
+					--
+					-- 		central = {
+					-- 			enabled = true,
+					-- 		},
+					-- 		-- central_url = "http://127.0.0.1:1/should-never-be-called",
+					-- 		cache = {
+					-- 			enabled = false,
+					-- 		},
+					-- 		-- enabled_sources = { "gradle_kts" },
+					--
+					-- 		-- 		debug = true,
+					-- 		-- 		cache = {
+					-- 		-- 			enabled = false,
+					-- 		-- 			-- ttl = 86400,
+					-- 		-- 		},
+					-- 		-- repositories = {},
+					-- 		-- repositories = {
+					-- 		-- 	{
+					-- 		-- 		name = "Local Nexus",
+					-- 		-- 		type = "nexus",
+					-- 		-- 		url = "http://127.0.0.1:18081",
+					-- 		-- 		repository = "maven-releases",
+					-- 		-- 	},
+					-- 		-- },
+					--
+					-- 		-- repositories = {
+					-- 		--
+					-- 		-- 	{
+					-- 		-- 		name = "Local Test Repository",
+					-- 		-- 		url = "http://127.0.0.1:8765",
+					-- 		-- 	},
+					-- 		-- },
+					-- 		--
+					-- 		-- 		repositories = {
+					-- 		-- 			{
+					-- 		-- 				name = "Company Nexus",
+					-- 		-- 				type = "nexus",
+					-- 		-- 				url = "http://127.0.0.1:18081",
+					-- 		-- 				repository = "maven-releases",
+					-- 		-- 			},
+					-- 		-- 		},
+					-- 	},
+					-- },
+
 					blinkcmpavante = {
 						module = "blink-cmp-avante",
 						name = "Avante",
 						opts = {},
 					},
+
 					git = {
 						module = "blink-cmp-git",
 						name = "Git",
@@ -192,20 +270,30 @@ return {
 					},
 				},
 			},
+
 			fuzzy = {
-				-- implementation = "lua",
-				implementation = "rust", -- bunu ekle
+				implementation = "rust",
+
 				sorts = {
-					-- Recommended: prioritize exact label matching for spelling
-					function(a, b)
-						local sort = require("blink.cmp.fuzzy.sort")
-						if a.source_id == "spell" and b.source_id == "spell" then
-							return sort.label(a, b)
-						end
-						return require("blink.cmp.fuzzy.sort").score(a, b)
-					end,
+					"score",
+					"sort_text",
+					"label",
 				},
 			},
+			-- fuzzy = {
+			-- 	-- implementation = "lua",
+			-- 	implementation = "rust", -- bunu ekle
+			-- 	sorts = {
+			-- 		-- Recommended: prioritize exact label matching for spelling
+			-- 		function(a, b)
+			-- 			local sort = require("blink.cmp.fuzzy.sort")
+			-- 			if a.source_id == "spell" and b.source_id == "spell" then
+			-- 				return sort.label(a, b)
+			-- 			end
+			-- 			return require("blink.cmp.fuzzy.sort").score(a, b)
+			-- 		end,
+			-- 	},
+			-- },
 		},
 	},
 }

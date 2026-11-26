@@ -9,22 +9,48 @@ return {
 	config = function()
 		vim.opt.showtabline = 2
 
-		local function is_duplicated(tabid, wins)
-			local bufs = {}
-			for _, w in ipairs(wins) do
-				bufs[#bufs + 1] = vim.api.nvim_win_get_buf(w)
+		local tab_name = require("tabby.feature.tab_name")
+
+		-- tabline'da yok sayılacak pencereler: float'lar + yardımcı paneller
+		local hidden_filetypes = {
+			Avante = true,
+			AvanteInput = true,
+			AvanteSelectedFiles = true,
+			snacks_layout_box = true,
+		}
+
+		local function is_hidden_win(winid)
+			if not vim.api.nvim_win_is_valid(winid) then
+				return true
 			end
-			-- diğer tüm tablara bak
-			for _, other_tab in ipairs(vim.api.nvim_list_tabpages()) do
-				if other_tab ~= tabid then
-					for _, w in ipairs(vim.api.nvim_tabpage_list_wins(other_tab)) do
-						local other_buf = vim.api.nvim_win_get_buf(w)
-						for _, buf in ipairs(bufs) do
-							if buf == other_buf then
-								return true
-							end
+			if vim.api.nvim_win_get_config(winid).relative ~= "" then
+				return true -- floating window
+			end
+			return hidden_filetypes[vim.bo[vim.api.nvim_win_get_buf(winid)].filetype] == true
+		end
+
+		-- tek geçişte: buffer -> kaç farklı tabda görünüyor
+		local function buf_tab_count()
+			local count = {}
+			for _, tabid in ipairs(vim.api.nvim_list_tabpages()) do
+				local seen = {}
+				for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tabid)) do
+					if not is_hidden_win(w) then
+						local buf = vim.api.nvim_win_get_buf(w)
+						if not seen[buf] then
+							seen[buf] = true
+							count[buf] = (count[buf] or 0) + 1
 						end
 					end
+				end
+			end
+			return count
+		end
+
+		local function is_duplicated(tabid, counts)
+			for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tabid)) do
+				if not is_hidden_win(w) and (counts[vim.api.nvim_win_get_buf(w)] or 0) > 1 then
+					return true
 				end
 			end
 			return false
@@ -54,7 +80,7 @@ return {
 			head = { fg = colors.blue, bg = colors.bg },
 			current_tab = { fg = colors.bg, bg = colors.blue, style = "bold" },
 			tab = { fg = "#7f849c", bg = colors.fg_dim, style = "italic" },
-			-- 🌟 YENİ: Göstergenin içindeki yazı ve okları mavi yapan tema kuralı
+			-- 🌟 Göstergenin içindeki yazı ve okları renklendiren tema kuralı
 			indicator_text = { fg = colors.red, bg = colors.fg_dim, style = "bold" },
 			win = { fg = colors.fg, bg = colors.bg },
 			tail = { fg = colors.blue, bg = colors.bg },
@@ -75,9 +101,12 @@ return {
 			if now - mem_cache.last_time < 7 then -- 7 seconds
 				return mem_cache.value
 			end
+			mem_cache.last_time = now
+
 			local file = io.open("/proc/meminfo", "r")
 			if not file then
-				return ""
+				mem_cache.value = ""
+				return mem_cache.value
 			end
 			local total, available
 			for line in file:lines() do
@@ -94,12 +123,12 @@ return {
 			end
 			file:close()
 			if not total or not available then
-				return ""
+				mem_cache.value = ""
+				return mem_cache.value
 			end
 
 			local used_gb = string.format("%.1f", (total - available) / 1024 / 1024)
 			mem_cache.value = "󰍛 " .. used_gb .. "GB"
-			mem_cache.last_time = now
 			return mem_cache.value
 		end
 
@@ -131,34 +160,30 @@ return {
 						local total = #all_tabs
 						local current_tabid = vim.api.nvim_get_current_tabpage()
 
-						local current_idx = 1
+						local tab_idx = {}
 						for i, tid in ipairs(all_tabs) do
-							if tid == current_tabid then
-								current_idx = i
-								break
-							end
+							tab_idx[tid] = i
 						end
+						local current_idx = tab_idx[current_tabid] or 1
+
+						local dup_counts = buf_tab_count()
 
 						-- bir tabın kapladığı görsel genişliği (kolon) ölçer
-						local function tab_width(tabid, idx)
-							local wins = vim.api.nvim_tabpage_list_wins(tabid)
-							local name = require("tabby.feature.tab_name").get(tabid)
-							local w = vim.fn.strdisplaywidth(name)
+						local function tab_width(tabid)
+							local w = vim.fn.strdisplaywidth(tab_name.get(tabid))
 							w = w + 2 -- iki separator
 							w = w + 2 -- margin (her iki yanda birer boşluk)
 							w = w + 1 -- jump_key
 							w = w + 3 -- file_icon + arasındaki boşluklar
 
-							local ok, modified = pcall(function()
-								for _, wn in ipairs(wins) do
-									if vim.bo[vim.api.nvim_win_get_buf(wn)].modified then
-										return true
-									end
+							for _, wn in ipairs(vim.api.nvim_tabpage_list_wins(tabid)) do
+								if vim.bo[vim.api.nvim_win_get_buf(wn)].modified then
+									w = w + 2
+									break
 								end
-								return false
-							end)
-							if ok and modified then
-								w = w + 2
+							end
+							if is_duplicated(tabid, dup_counts) then
+								w = w + 2 -- duplike ikonu
 							end
 							return w
 						end
@@ -171,18 +196,9 @@ return {
 
 						-- DİNAMİK SAĞ BOŞLUK HESAPLAMASI (SPLIT PENCERELER İÇİN)
 						local dynamic_right_reserve = 0
-						local current_wins = vim.api.nvim_tabpage_list_wins(current_tabid)
-						local hidden_filetypes_buf = {
-							Avante = true,
-							AvanteInput = true,
-							AvanteSelectedFiles = true,
-							snacks_layout_box = true,
-						}
-
-						for _, wid in ipairs(current_wins) do
-							local buf = vim.api.nvim_win_get_buf(wid)
-							local ft = vim.bo[buf].filetype
-							if not hidden_filetypes_buf[ft] then
+						for _, wid in ipairs(vim.api.nvim_tabpage_list_wins(current_tabid)) do
+							if not is_hidden_win(wid) then
+								local buf = vim.api.nvim_win_get_buf(wid)
 								local buf_name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t")
 								if buf_name == "" then
 									buf_name = "[No Name]"
@@ -192,71 +208,89 @@ return {
 						end
 						dynamic_right_reserve = dynamic_right_reserve + 10
 
+						-- her tabın genişliği tek seferde
+						local widths, all_width = {}, 0
+						for i, tid in ipairs(all_tabs) do
+							widths[i] = tab_width(tid)
+							all_width = all_width + widths[i]
+						end
+
 						local budget = total_cols - left_fixed - dynamic_right_reserve
+						if all_width > budget then
+							budget = budget - 14 -- taşma varsa iki gösterge için yer ayır (~7 kolon x2)
+						end
 						if budget < 20 then
 							budget = 20
 						end
 
 						-- aktif tabtan başlayıp iki yöne genişleyerek pencereyi kur
-						local start_idx = current_idx
-						local end_idx = current_idx
-						local used = tab_width(all_tabs[current_idx], current_idx)
+						local start_idx, end_idx = current_idx, current_idx
+						local used = widths[current_idx]
 
 						local expand = true
 						while expand do
 							expand = false
 							-- sağa genişlet
-							if end_idx < total then
-								local w = tab_width(all_tabs[end_idx + 1], end_idx + 1)
-								if used + w <= budget then
-									end_idx = end_idx + 1
-									used = used + w
-									expand = true
-								end
+							if end_idx < total and used + widths[end_idx + 1] <= budget then
+								end_idx = end_idx + 1
+								used = used + widths[end_idx]
+								expand = true
 							end
 							-- sola genişlet
-							if start_idx > 1 then
-								local w = tab_width(all_tabs[start_idx - 1], start_idx - 1)
-								if used + w <= budget then
-									start_idx = start_idx - 1
-									used = used + w
-									expand = true
-								end
+							if start_idx > 1 and used + widths[start_idx - 1] <= budget then
+								start_idx = start_idx - 1
+								used = used + widths[start_idx]
+								expand = true
 							end
 						end
 
-						-- 🌟 GÖSTERGELER (İçerik rengi theme.indicator_text yani MAVİ yapıldı)
-						local left_indicator = ""
-						if start_idx > 1 then
-							left_indicator = {
-								line.sep("", theme.tab, theme.fill),
-								{ "◀ " .. (start_idx - 1) .. "", hl = theme.indicator_text },
-								line.sep("", theme.tab, theme.fill),
-								hl = theme.tab,
-								margin = " ",
-							}
-						end
+						-- 🌟 GÖSTERGELER
+						local left_indicator = start_idx > 1
+								and {
+									line.sep("", theme.tab, theme.fill),
+									{ "◀ " .. (start_idx - 1) .. "", hl = theme.indicator_text },
+									line.sep("", theme.tab, theme.fill),
+									hl = theme.tab,
+									margin = " ",
+								}
+							or ""
 
-						local right_indicator = ""
-						if end_idx < total then
-							right_indicator = {
-								line.sep("", theme.tab, theme.fill),
-								{ "" .. (total - end_idx) .. " ▶", hl = theme.indicator_text },
-								line.sep("", theme.tab, theme.fill),
-								hl = theme.tab,
-								margin = " ",
-							}
-						end
+						local right_indicator = end_idx < total
+								and {
+									line.sep("", theme.tab, theme.fill),
+									{ "" .. (total - end_idx) .. " ▶", hl = theme.indicator_text },
+									line.sep("", theme.tab, theme.fill),
+									hl = theme.tab,
+									margin = " ",
+								}
+							or ""
+
+						-- 🌟 GÖSTERGELER
+						-- local left_indicator = ""
+						-- if start_idx > 1 then
+						-- 	left_indicator = {
+						-- 		line.sep("", theme.tab, theme.fill),
+						-- 		{ "◀ " .. (start_idx - 1) .. "", hl = theme.indicator_text },
+						-- 		line.sep("", theme.tab, theme.fill),
+						-- 		hl = theme.tab,
+						-- 		margin = " ",
+						-- 	}
+						-- end
+						--
+						-- local right_indicator = ""
+						-- if end_idx < total then
+						-- 	right_indicator = {
+						-- 		line.sep("", theme.tab, theme.fill),
+						-- 		{ "" .. (total - end_idx) .. " ▶", hl = theme.indicator_text },
+						-- 		line.sep("", theme.tab, theme.fill),
+						-- 		hl = theme.tab,
+						-- 		margin = " ",
+						-- 	}
+						-- end
 
 						-- TABLARI LİSTELE
 						local rendered_tabs = line.tabs().foreach(function(tab)
-							local idx = 1
-							for i, tid in ipairs(all_tabs) do
-								if tid == tab.id then
-									idx = i
-									break
-								end
-							end
+							local idx = tab_idx[tab.id] or 1
 
 							if idx < start_idx or idx > end_idx then
 								return ""
@@ -273,9 +307,9 @@ return {
 								end
 							end
 
-							local duplicated = is_duplicated(tab.id, wins)
+							local duplicated = is_duplicated(tab.id, dup_counts)
 
-							local clean_tab_name = require("tabby.feature.tab_name").get(tab.id)
+							local clean_tab_name = tab_name.get(tab.id)
 
 							return {
 								line.sep("", hl, theme.fill),
@@ -304,19 +338,11 @@ return {
 
 					line.truncate_point(),
 					line.wins_in_tab(line.api.get_current_tab()).foreach(function(win)
-						local win_hl = win.is_current() and theme.custom2 or theme.custom5
-						local buf = vim.api.nvim_win_get_buf(win.id)
-						local ft = vim.bo[buf].filetype
-
-						local hidden_filetypes_buf = {
-							Avante = true,
-							AvanteInput = true,
-							AvanteSelectedFiles = true,
-							snacks_layout_box = true,
-						}
-						if hidden_filetypes_buf[ft] then
+						if is_hidden_win(win.id) then
 							return ""
 						end
+
+						local win_hl = win.is_current() and theme.custom2 or theme.custom5
 
 						return {
 							{
@@ -342,8 +368,19 @@ return {
 				tab_name = {
 					name_fallback = function(tabid)
 						local win = vim.api.nvim_tabpage_get_win(tabid)
-						local buf = vim.api.nvim_win_get_buf(win)
-						return vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t")
+						if is_hidden_win(win) then
+							for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tabid)) do
+								if not is_hidden_win(w) then
+									win = w
+									break
+								end
+							end
+						end
+						local name = vim.api.nvim_buf_get_name(vim.api.nvim_win_get_buf(win))
+						if name == "" then
+							return "[No Name]"
+						end
+						return vim.fn.fnamemodify(name, ":t")
 					end,
 				},
 				buf_name = {
@@ -351,6 +388,7 @@ return {
 				},
 			},
 		})
+
 		vim.keymap.set("n", "<leader>tj", "<Cmd>Tabby jump_to_tab<CR>", { desc = "Jump to tab" })
 
 		vim.keymap.set("n", "<leader>tr", function()

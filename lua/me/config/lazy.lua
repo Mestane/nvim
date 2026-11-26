@@ -36,6 +36,9 @@ require("lazy").setup({
 		-- import your plugins
 		{ import = "me.plugins" },
 	},
+	git = {
+		timeout = 900, -- default is 120 , but for some plugins (e.g. avente.nvim) it might be necessary to increase this value
+	},
 	checker = {
 		enabled = false,
 		notify = false,

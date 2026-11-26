@@ -1,6 +1,51 @@
+---@type integer?
+local prev_tab = nil
+
+-- mevcut tab bir diffview tabı mı?
+local function in_diffview_tab()
+	for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+		local buf = vim.api.nvim_win_get_buf(win)
+		if vim.bo[buf].filetype == "DiffviewFiles" or vim.bo[buf].filetype == "DiffviewFileHistory" then
+			return true
+		end
+		if vim.api.nvim_buf_get_name(buf):match("^diffview://") then
+			return true
+		end
+	end
+	return false
+end
+
+local function remember_tab()
+	if in_diffview_tab() then
+		return -- zaten diffview içindeyiz, kaydı bozma
+	end
+	prev_tab = vim.api.nvim_get_current_tabpage()
+end
+
+local function restore_tab()
+	local target = prev_tab
+	prev_tab = nil
+	if not target then
+		return
+	end
+	-- diffview tab'ı kapatma işini bitirsin, sonra geri dön
+	vim.schedule(function()
+		if vim.api.nvim_tabpage_is_valid(target) and vim.api.nvim_get_current_tabpage() ~= target then
+			vim.api.nvim_set_current_tabpage(target)
+		end
+	end)
+end
+
+---@param cmd string
+local function open(cmd)
+	return function()
+		remember_tab()
+		vim.cmd(cmd)
+	end
+end
+
 return {
 	"sindrets/diffview.nvim",
-	-- enabled = false,
 	dependencies = { "nvim-lua/plenary.nvim" },
 	cmd = {
 		"DiffviewOpen",
@@ -10,13 +55,11 @@ return {
 		"DiffviewFocusFiles",
 	},
 	keys = {
-		{ "<leader>vv", "<cmd>DiffviewOpen<cr>", desc = "Diffview Open" },
+		{ "<leader>vv", open("DiffviewOpen"), desc = "Diffview Open" },
 		{ "<leader>vc", "<cmd>DiffviewClose<cr>", desc = "Diffview Close" },
-		{ "<leader>vh", "<cmd>DiffviewFileHistory<cr>", desc = "Diffview File History" },
-		{ "<leader>vf", "<cmd>DiffviewFileHistory %<cr>", desc = "Diffview Current File History" },
-		{ "<leader>vk", "<cmd>DiffviewOpen HEAD -- %<cr>", desc = "Diff file vs HEAD" },
-
-		-----------------------------------------------------------------------------------------------------------------------------------------------------------
+		{ "<leader>vh", open("DiffviewFileHistory"), desc = "Diffview File History" },
+		{ "<leader>vf", open("DiffviewFileHistory %"), desc = "Diffview Current File History" },
+		{ "<leader>vk", open("DiffviewOpen HEAD -- %"), desc = "Diff file vs HEAD" },
 	},
 	config = function()
 		-- local actions = require("diffview.actions")
@@ -88,7 +131,6 @@ return {
 				DiffviewOpen = {},
 				DiffviewFileHistory = {},
 			},
-
 			hooks = {
 				view_opened = function()
 					for _, client in ipairs(vim.lsp.get_clients({ name = "hyprls" })) do
@@ -96,23 +138,26 @@ return {
 					end
 				end,
 				view_closed = function()
+					restore_tab()
+
 					vim.defer_fn(function()
-						local clients = vim.lsp.get_clients({ name = "hyprls" })
-						if #clients > 0 then
-							return
+						for _, client in ipairs(vim.lsp.get_clients({ name = "hyprls" })) do
+							if not client:is_stopped() then
+								return -- hâlâ canlı bir client var
+							end
 						end
+
 						local buf = vim.api.nvim_get_current_buf()
 						if vim.bo[buf].filetype == "hyprlang" then
 							vim.lsp.start({
 								name = "hyprls",
 								cmd = { "hyprls" },
-								root_dir = vim.fn.expand("~/.config/hypr"),
+								root_dir = vim.fs.normalize("~/.config/hypr"),
 							})
 						end
 					end, 100)
 				end,
 			},
-
 			keymaps = {},
 		})
 	end,

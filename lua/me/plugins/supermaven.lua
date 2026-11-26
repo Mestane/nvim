@@ -1,8 +1,9 @@
 return {
 	"supermaven-inc/supermaven-nvim",
 	event = "VeryLazy",
-    -- enabled = false,
+	enabled = false,
 	opts = {
+
 		keymaps = {
 			accept_suggestion = "<C-o>",
 			clear_suggestion = "<C-]>",
@@ -12,10 +13,18 @@ return {
 			["leetcode.nvim"] = true,
 			["grug-far"] = true,
 			-- ["java"] = true,
+			["qml"] = true,
+			["xml"] = true,
+			["groovy"] = true,
+			["toml"] = true,
+			["kotlin"] = true,
+			["yaml"] = true,
+			["json"] = true,
 		},
-		color = {},
-		log_level = "info",
+		-- color = {},
+		-- log_level = "info",
 		disable_inline_completion = false,
 		disable_keymaps = false,
 	},
 }
+--

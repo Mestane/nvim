@@ -5,7 +5,7 @@ return {
 		{
 			"<C-M-l>",
 			function()
-				require("conform").format({ lsp_fallback = true })
+				require("conform").format({ lsp_format = "fallback" })
 			end,
 			desc = "Format (Conform)",
 		},
@@ -38,11 +38,13 @@ return {
 				stdin = true,
 			},
 			kulala = {
-				command = "kulala-fmt",
-				args = { "format", "$FILENAME" },
-				stdin = false,
+				command = vim.fn.expand("~/.local/share/nvim/mason/bin/kulala-fmt"),
+				args = { "fix", "--stdin" },
+				stdin = true,
+				env = {
+					KULALA_CORE_PATH = vim.fn.expand("~/.local/share/nvim/kulala.nvim/bin/kulala-core"),
+				},
 			},
-			-- excluded
 			prettier = {
 				prepend_args = function(self, ctx)
 					-- local excluded = { "%.md$", "%.css$", "%.html$", "%.jsx$" }
@@ -56,7 +58,6 @@ return {
 					return { "--tab-width", "4" }
 				end,
 			},
-
 		},
 	},
 }

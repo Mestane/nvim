@@ -181,14 +181,14 @@ return {
 				desc = "DAP Step Out",
 			},
 			{
-				"<Leader>b",
+				"<Leader>db",
 				function()
 					require("dap").toggle_breakpoint()
 				end,
 				desc = "DAP Toggle Breakpoint",
 			},
 			{
-				"<Leader>B",
+				"<Leader>dB",
 				function()
 					require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
 				end,

@@ -120,9 +120,18 @@ return {
 					"n",
 					"dd",
 					function()
-						animate_delete(lib.get_line_range(vim.fn.line(".")), 220)
+						-- count ve register defer'dan önce alınmalı, sonra sıfırlanıyor
+						local count, reg = vim.v.count1, vim.v.register
+						local first = vim.fn.line(".")
+						local last = math.min(first + count - 1, vim.fn.line("$"))
+						animate_delete({
+							start_line = first - 1,
+							start_col = 0,
+							end_line = last - 1,
+							end_col = #vim.fn.getline(last),
+						}, 220)
 						vim.defer_fn(function()
-							vim.cmd("normal! dd")
+							vim.cmd('normal! "' .. reg .. count .. "dd")
 						end, 70)
 					end,
 				},
@@ -130,6 +139,7 @@ return {
 					"n",
 					"D",
 					function()
+						local count, reg = vim.v.count1, vim.v.register
 						local l, col = vim.fn.line("."), vim.fn.col(".")
 						animate_delete({
 							start_line = l - 1,
@@ -138,7 +148,7 @@ return {
 							end_col = vim.fn.col("$") - 1,
 						}, 180)
 						vim.defer_fn(function()
-							vim.cmd("normal! D")
+							vim.cmd('normal! "' .. reg .. count .. "D")
 						end, 60)
 					end,
 				},
@@ -146,6 +156,7 @@ return {
 					"n",
 					"x",
 					function()
+						local count = vim.v.count1
 						local l, col = vim.fn.line("."), vim.fn.col(".")
 						animate_delete({
 							start_line = l - 1,
@@ -154,7 +165,8 @@ return {
 							end_col = col,
 						}, 150)
 						vim.defer_fn(function()
-							vim.cmd("normal! x")
+							-- core/keymaps.lua'daki x -> "_x davranışı korunuyor
+							vim.cmd('normal! "_' .. count .. "x")
 						end, 50)
 					end,
 				},
@@ -162,11 +174,12 @@ return {
 					"x",
 					"d",
 					function()
+						local reg = vim.v.register
 						vim.cmd("normal! \27")
 						vim.schedule(function()
 							animate_delete(get_visual_range(), 200)
 							vim.defer_fn(function()
-								vim.cmd("normal! gvd")
+								vim.cmd('normal! gv"' .. reg .. "d")
 							end, 70)
 						end)
 					end,
@@ -175,11 +188,13 @@ return {
 					"x",
 					"c",
 					function()
-						local range = get_visual_range()
+						local reg = vim.v.register
+						-- '< ve '> işaretleri visual moddan çıkınca güncellenir
 						vim.cmd("normal! \27")
+						local range = get_visual_range()
 						animate_delete(range, 180)
 						vim.defer_fn(function()
-							vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("gvc", true, false, true), "n", false)
+							vim.api.nvim_feedkeys('gv"' .. reg .. "c", "n", false)
 						end, 60)
 					end,
 				},

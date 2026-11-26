@@ -1,0 +1,22 @@
+-- return {
+-- 	{
+--
+-- 		dir = vim.fn.expand("~/work/blink-cmp-deps"),
+-- 		dependencies = {
+-- 			"saghen/blink.cmp",
+-- 		},
+-- 		lazy = false,
+-- 	},
+-- }
+--
+--
+-- return {
+-- 	{
+-- 		"Mestane/blink-cmp-deps",
+-- 		enabled = false,
+-- 		version = "v0.1.0",
+-- 		dependencies = {
+-- 			"saghen/blink.cmp",
+-- 		},
+-- 	},
+-- }

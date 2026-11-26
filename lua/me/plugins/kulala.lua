@@ -1,141 +1,277 @@
 return {
-	"mistweaverco/kulala.nvim",
-	ft = { "http", "rest" },
-	opts = {
-		default_env = "dev",
-		environment_scope = "b",
-		halt_on_error = true,
-		infer_content_type = true,
+	{
+		"dont-be-evil-company/kulala.nvim",
+		-- Load when a session is restored so the SessionLoadPost hook can run.
+		event = { "SessionLoadPost" },
+        enabled = false,
+		-- keys = {
+		-- 	{ "<leader>Rs", desc = "Send request" },
+		-- 	{ "<leader>Ra", desc = "Send all requests" },
+		-- 	{ "<leader>Rb", desc = "Open scratchpad" },
+		-- },
+		-- See opts.lsp.enforce_external_script_naming_convention
+		-- to restrict LSP capabilities to *.http, *.http.js, *.http.ts and *.http.lua files.
+		ft = { "http", "rest" },
+		-- ft = { "http", "rest", "javascript", "lua" },
+		opts = {
 
-		contenttypes = {
-			["application/json"] = {
-				ft = "json",
-				formatter = vim.fn.executable("jq") == 1 and { "jq", "." },
-				pathresolver = function(...)
-					return require("kulala.parser.jsonpath").parse(...)
-				end,
-			},
-			["application/graphql"] = {
-				ft = "graphql",
-				formatter = vim.fn.executable("prettier") == 1
-				and { "prettier", "--stdin-filepath", "graphql", "--parser", "graphql" },
-				pathresolver = nil,
-			},
-			["application/xml"] = {
-				ft = "xml",
-				formatter = vim.fn.executable("xmllint") == 1 and { "xmllint", "--format", "-" },
-				pathresolver = vim.fn.executable("xmllint") == 1 and { "xmllint", "--xpath", "{{path}}", "-" },
-			},
-			["text/html"] = {
-				ft = "html",
-				formatter = vim.fn.executable("xmllint") == 1 and { "xmllint", "--format", "--html", "-" },
-				pathresolver = nil,
-			},
-		},
-
-		debug = 3,
-		generate_bug_report = false,
-		ui = {
-			display_mode = "split",
-			split_direction = "vertical",
-			default_view = "body",
-			winbar = true,
-			default_winbar_panes = { "body", "headers", "headers_body", "verbose", "script_output", "report", "help" },
-			show_variable_info_text = false,
-			show_icons = "on_request",
-			icons = {
-				inlay = { loading = "⏳", done = "✅", error = "❌" },
-				lualine = "🐼",
-				textHighlight = "WarningMsg",
-			},
-			syntax_hl = {
-				["@punctuation.bracket.kulala_http"] = "Number",
-				["@character.special.kulala_http"] = "Special",
-				["@operator.kulala_http"] = "Special",
-				["@variable.kulala_http"] = "String",
-			},
-			show_request_summary = true,
-			disable_script_print_output = false,
-			report = {
-				show_script_output = true,
-				show_asserts_output = true,
-				show_summary = true,
-				headersHighlight = "Special",
-				successHighlight = "String",
-				errorHighlight = "Error",
+			-- kulala_core = {
+			-- 	path = nil,
+			-- 	timeout = 60000,
+			-- 	data_dir = nil,
+			-- 	download_url = "https://core.kulala.app/releases/%s/%s",
+			-- 	download_tool = "curl",
+			-- },
+			--
+			kulala_core = {
+				path = "/home/empilan/.local/share/nvim/kulala.nvim/bin/kulala-core",
+				timeout = 60000,
+				data_dir = nil,
+				download_url = "https://core.kulala.app/releases/%s/%s",
+				download_tool = "curl",
 			},
 
-			scratchpad_default_contents = {
-				"@MY_TOKEN_NAME=my_token_value",
-				"",
-				"# @name scratchpad",
-				"POST https://httpbin.org/post HTTP/1.1",
-				"accept: application/json",
-				"content-type: application/json",
-				"",
-				"{",
-				'  "foo": "bar"',
-				"}",
+			-- Restore request history and UI after sourcing a vim session.
+			-- Requires `set sessionoptions+=globals` in your Neovim config.
+			session = {
+				restore = true,
+			},
+			-- treesitter = {
+			-- 	-- enable/disable kulala.nvim own
+			-- 	-- handling of tree-sitter parser and queries for HTTP scripts
+			-- 	-- like downloading, building, and installing the parser and queries.
+			-- 	-- disable to manage the parser and queries yourself.
+			-- 	enable = true,
+			-- 	-- path to tree-sitter CLI, if not in PATH
+			-- 	-- if enable is false, this is not used
+			-- 	-- required for building the parser from the included grammar
+			-- 	cli_path = "tree-sitter",
+			-- },
+			-- dev, test, prod, can be anything
+			-- see: https://learn.microsoft.com/en-us/aspnet/core/test/http-files?view=aspnetcore-8.0#environment-files
+			default_env = "default",
+			-- `"b"` = per-buffer env (default), `"g"` = global
+			environment_scope = "b",
+			-- enable reading vscode rest client environment variables
+			vscode_rest_client_environmentvars = false,
+
+			-- Response body pretty-printing
+			response_format = {
+				indent = 2,
+				expand_tabs = true,
+				sort_keys = false,
+			},
+			ui = {
+				-- display mode: possible values: "split", "float"
+				display_mode = "split",
+				-- split direction: possible values: "above", "right", "below", "left", fun(): "above"|"right"|"below"|"left"
+				split_direction = "right",
+				-- window options to override win_config: width/height/split/vertical.., buffer/window options
+				win_opts = { bo = {}, wo = {} }, ---@type kulala.ui.win_config
+				-- default view: "body" or "headers" or "headers_body" or "verbose" or fun(response: Response)
+				default_view = "body", ---@type "body"|"headers"|"headers_body"|"verbose"|fun(response: Response)
+				-- enable winbar
+				winbar = true,
+				-- Specify the panes to be displayed by default
+				-- Available panes are { "body", "headers", "headers_body", "script_output", "stats", "verbose", "report", "help" },
+				default_winbar_panes = { "body", "headers", "verbose", "script_output", "report" },
+				-- Winbar labels
+				winbar_labels = {
+					body = "Body",
+					headers = "Headers",
+					headers_body = "All",
+					verbose = "Verbose",
+					script_output = "Script Output",
+					stats = "Stats",
+					report = "Report",
+					help = "Help",
+				},
+				-- show/hide winbar keymaps in labels
+				winbar_labels_keymaps = true,
+				-- enable/disable variable info text
+				-- this will show the variable name and value as float
+				-- possible values: false, "float"
+				show_variable_info_text = false,
+				-- icons position: "signcolumn"|"on_request"|"above_request"|"below_request" or nil to disable
+				show_icons = "on_request",
+				-- default icons
+				icons = {
+					inlay = {
+						loading = "⏳",
+						done = "✔",
+						error = "✘",
+					},
+					lualine = "🐼",
+					textHighlight = "WarningMsg", -- highlight group for request elapsed time
+					loadingHighlight = "Normal",
+					doneHighlight = "String",
+					errorHighlight = "ErrorMsg",
+				},
+
+				-- enable/disable request summary in the output window
+				show_request_summary = true,
+
+				-- do not show responses over maximum size, in bytes
+				max_response_size = 32768,
+
+				-- used by `Copy as Curl` command to determine whether to inline request body
+				max_request_size = 2048,
+
+				report = {
+					-- possible values: true | false | "on_error"
+					show_script_output = true,
+					-- possible values: true | false | "on_error" | "failed_only"
+					show_asserts_output = true,
+					-- possible values: true | false | "on_error"
+					show_summary = true,
+
+					headersHighlight = "Special",
+					successHighlight = "String",
+					errorHighlight = "Error",
+				},
+
+				-- scratchpad default contents
+				scratchpad_default_contents = {
+					"@MY_TOKEN_NAME=my_token_value",
+					"",
+					"# @name scratchpad",
+					"POST https://echo.kulala.app/post HTTP/1.1",
+					"accept: application/json",
+					"content-type: application/json",
+					"",
+					"{",
+					'  "foo": "bar"',
+					"}",
+				},
+
+				-- Settings for pickers used for Environment, Authentication and Requests Managers
+				pickers = {
+					snacks = {
+						layout = function()
+							local has_snacks, snacks_picker = pcall(require, "snacks.picker")
+							return not has_snacks and {}
+								or vim.tbl_deep_extend("force", snacks_picker.config.layout("telescope"), {
+									reverse = true,
+									layout = {
+										{ { win = "list" }, { height = 1, win = "input" }, box = "vertical" },
+										{ win = "preview", width = 0.6 },
+										box = "horizontal",
+										width = 0.8,
+									},
+								})
+						end,
+					},
+				},
 			},
 
+			lsp = {
+				---enable/disable built-in LSP server
+				---@type boolean
+				enable = true,
 
-			disable_news_popup = false,
-			lua_syntax_hl = true,
+				---filetypes to attach Kulala LSP to
+				---@type string[]
+				filetypes = {
+					"http",
+					"rest",
+					-- "javascript",
+					-- "typescript",
+					-- "lua",
+				},
+
+				---Only scripts ending in *.http.js, *.http.ts and *.http.lua will be treated as HTTP scripts and
+				---have LSP capabilities, unless `enforce_external_script_naming_convention` is set to false.
+				---This allows users to have non-HTTP scripts with the same filetypes without LSP interference.
+				---@type boolean
+				enforce_external_script_naming_convention = true,
+
+				--enable/disable/customize  LSP keymaps
+				---@type boolean|table
+				keymaps = false, -- disabled by default, as Kulala relies on default Neovim LSP keymaps
+
+				on_attach = nil, -- function called when Kulala LSP attaches to the buffer
+			},
+
+			-- enable/disable debug mode
+			debug = 3,
+			-- enable/disable bug reports on all errors
+			generate_bug_report = false,
+
+			-- set to true to enable default keymaps
+			-- (see docs or lua/kulala/config/keymaps.lua)
+			-- or override default keymaps as shown in the example below.
+			---@type boolean|table
+			global_keymaps = true,
+			--[[
+        {
+          ["Send request"] = { -- sets global mapping
+            "<leader>Rs",
+            function() require("kulala").run() end,
+            mode = { "n", "v" }, -- optional mode, default is n
+            desc = "Send request" -- optional description, otherwise inferred from the key
+          },
+          ["Send all requests"] = {
+            "<leader>Ra",
+            function() require("kulala").run_all() end,
+            mode = { "n", "v" },
+            ft = "http", -- sets mapping for *.http files only
+          },
+          ["Replay the last request"] = {
+            "<leader>Rr",
+            function() require("kulala").replay() end,
+            ft = { "http", "rest" }, -- sets mapping for specified file types
+          },
+        ["Find request"] = false -- set to false to disable
+        },
+      ]]
+
+			-- Prefix for global keymaps
+			global_keymaps_prefix = "<leader>R",
+
+			-- Kulala UI keymaps; override with custom keymaps as required
+			-- (see docs or lua/kulala/config/keymaps.lua)
+			---@type boolean|table
+			kulala_keymaps = true,
+			--[[
+        {
+          ["Show headers"] = { "H", function() require("kulala.ui").show_headers() end, },
+        }
+      ]]
+
+			kulala_keymaps_prefix = "",
+
+			-- Forward script console output (`console.*`, `client.log`, skip/abort messages)
+			-- to vim.notify. Set to false to disable.
+			script_console_notify = true,
+			--[[
+        {
+          title = "kulala",
+          notify = function(message, level, opts, entry)
+            vim.notify(message, level, opts)
+          end,
+        }
+      ]]
+
+			-- OpenAPI explorer panel keymaps (see docs or lua/kulala/config/keymaps.lua)
+			openapi_panel_keymaps = true,
+
+			-- OpenAPI explorer split, fold signs, and highlight groups
+			openapi_panel = {
+				split = "right",
+				signs = { folded = ">", expanded = "v" },
+				highlights = {
+					section = "Title",
+					operation = "Function",
+					parameter = "Identifier",
+					response = "Number",
+					schema = "Type",
+					try_it_out = "String",
+					description = "Comment",
+					badge = "Comment",
+					sign = "Special",
+					value = "Constant",
+				},
+			},
 		},
-		lsp = {
-			enable = true,
-			keymaps = {
-				["<leader>ls"] = { vim.lsp.buf.document_symbol, desc = "Search Symbols" },
-				["<leader>lt"] = { "<cmd>Trouble symbols toggle focus=false<cr>", desc = "Symbols outline" },
-				["<leader>lS"] = { function() require("aerial").toggle() end, desc = "Symbols outline" },
-				["K"] = { vim.lsp.buf.hover, desc = "Hover" },
-				["<leader>la"] = { vim.lsp.buf.code_action, desc = "Code Action" },
-			},
-			formatter = {
-				sort = { metadata = true, variables = true, commands = false, json = true },
-			},
-		},
-		global_keymaps = {
-			["Send request"] = {
-				"<leader>Rs",
-				function() require("kulala").run() end,
-				mode = { "n", "v" },
-				desc = "Send request",
-			},
-			["Send all requests"] = {
-				"<leader>Ra",
-				function() require("kulala").run_all() end,
-				mode = { "n", "v" },
-				ft = "http",
-			},
-			["Replay the last request"] = {
-				"<leader>Rr",
-				function() require("kulala").replay() end,
-				ft = { "http", "rest" },
-			},
-			["Find request"] = false,
-		},
-		global_keymaps_prefix = "<leader>R",
-		kulala_keymaps = {
-			["Show headers"] = { "H", function() require("kulala.ui").show_headers() end },
-			["Show body"] = { "B", function() require("kulala.ui").show_body() end },
-			["Show headers and body"] = { "A", function() require("kulala.ui").show_headers_body() end },
-			["Show verbose"] = { "V", function() require("kulala.ui").show_verbose() end },
-			["Show script output"] = { "O", function() require("kulala.ui").show_script_output() end },
-			["Show stats"] = { "S", function() require("kulala.ui").show_stats() end },
-			["Show report"] = { "R", function() require("kulala.ui").show_report() end },
-			["Show filter"] = { "F", function() require("kulala.ui").toggle_filter() end },
-			["Send WS message"] = { "<S-CR>", function() require("kulala.cmd.websocket").send() end, mode = { "n", "v" } },
-			["Interrupt requests"] = { "<C-c>", function() require("kulala.cmd.websocket").close() end },
-			["Next response"] = { "]", function() require("kulala.ui").show_next() end },
-			["Previous response"] = { "[", function() require("kulala.ui").show_previous() end },
-			["Jump to response"] = { "<CR>", function() require("kulala.ui").jump_to_response() end },
-			["Clear responses history"] = { "X", function() require("kulala.ui").clear_responses_history() end },
-			["Show help"] = { "?", function() require("kulala.ui").show_help() end },
-			["Show news"] = { "g?", function() require("kulala.ui").show_news() end },
-			["Toggle split/float"] = { "|", function() require("kulala.ui").toggle_display_mode() end, prefix = false },
-			["Close"] = { "q", function() require("kulala.ui").close_kulala_buffer() end },
-		},
-		kulala_keymaps_prefix = "",
 	},
 }

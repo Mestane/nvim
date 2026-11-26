@@ -22,7 +22,7 @@ local on_attach = function(client, bufnr)
 	keymap.set("n", "<leader>rn", vim.lsp.buf.rename, opts)
 
 	opts.desc = "Show line diagnostics"
-	keymap.set("n", "<leader>d", function()
+	keymap.set("n", "<leader>e", function()
 		vim.diagnostic.open_float({
 			border = "rounded",
 			source = true,
@@ -44,8 +44,8 @@ local on_attach = function(client, bufnr)
 		})
 	end, { desc = "Go to next diagnostic" })
 
-	opts.desc = "Show documentation for what is under cursor"
-	keymap.set("n", "K", vim.lsp.buf.hover, opts)
+	-- opts.desc = "Show documentation for what is under cursor"
+	-- keymap.set("n", "K", vim.lsp.buf.hover, opts)
 end
 
 -- Capabilities
@@ -117,6 +117,7 @@ vim.lsp.config("jsonls", {
 	-- },
 })
 vim.lsp.config("dockerls", { capabilities = capabilities, on_attach = on_attach })
+vim.lsp.config("docker_compose_language_service", { capabilities = capabilities, on_attach = on_attach })
 
 vim.lsp.config("hyprls", {
 	capabilities = capabilities,
@@ -136,18 +137,40 @@ vim.lsp.config("hyprls", {
 
 vim.lsp.config("rust_analyzer", {
 	cmd = { "rust-analyzer" },
-	root_markers = { "Cargo.toml" },
+	root_markers = { "Cargo.toml", ".git" },
+
+	capabilities = capabilities,
+	on_attach = on_attach,
+	root_dir = function(bufnr, on_dir)
+		local file = vim.api.nvim_buf_get_name(bufnr)
+		local found = vim.fs.find(function(name, dir)
+			if name ~= "Cargo.toml" then
+				return false
+			end
+			for _, l in ipairs(vim.fn.readfile(dir .. "/" .. name)) do
+				if l:match("^%[workspace%]") then
+					return true
+				end
+			end
+			return false
+		end, { path = vim.fs.dirname(file), upward = true, limit = 1 })[1]
+		on_dir(found and vim.fs.dirname(found) or vim.fs.root(bufnr, "Cargo.toml"))
+	end,
+
 	settings = {
 		["rust-analyzer"] = {
 			rustfmt = { overrideCommand = { "rustfmt" } },
 			diagnostics = { enable = true, experimental = { enable = true } },
-			check = { command = "clippy", enable = false },
+			check = { command = "clippy", enable = true },
 			cargo = { allFeatures = true },
 			procMacro = { enable = true },
+			-- linkedProjects = {
+			-- 	"./Cargo.toml",
+			-- 	"./crates/gpui/Cargo.toml",
+			-- 	"./crates/gpui-linux/Cargo.toml",
+			-- },
 		},
 	},
-	capabilities = capabilities,
-	on_attach = on_attach,
 })
 
 vim.lsp.config("cssls", { capabilities = capabilities, on_attach = on_attach })
@@ -207,39 +230,9 @@ vim.lsp.config("marksman", { capabilities = capabilities, on_attach = on_attach,
 vim.lsp.config("qmlls", {
 	capabilities = capabilities,
 	on_attach = on_attach,
-	-- Mason "qmlls" paketi genelde binary'yi doğrudan "qmlls" adıyla kurar.
-	-- `:LspInfo` "not executable / not installed" derse burayı "qmlls6" yap.
 	cmd = { "qmlls" },
 	filetypes = { "qml", "qmljs" },
-	-- Quickshell projelerinde (caelestia-shell gibi) proje kökü shell.qml'in
-	-- bulunduğu dizindir; orada .qmlls.ini yoksa Quickshell'in tip çözümlemesi çalışmaz
 	root_markers = { "shell.qml", ".git" },
-	single_file_support = true,
-})
-
--- vim.lsp.config("kotlin_language_server", {
--- 	on_attach = on_attach,
--- 	capabilities = capabilities,
--- })
---
-vim.lsp.config("kotlin_language_server", {
-	on_attach = on_attach,
-	capabilities = capabilities,
-	cmd = { "kotlin-language-server" },
-	filetypes = { "kotlin", "kt", "kts" },
-	root_markers = {
-		"settings.gradle",
-		"settings.gradle.kts",
-		"build.gradle",
-		"build.gradle.kts",
-		"pom.xml",
-	},
-	-- settings = {
-	-- 	kotlin = {
-	-- 		compiler = { jvm = { target = "21" } },
-	-- 		completion = { snippets = { enabled = true } },
-	-- 	},
-	-- },
 })
 
 vim.lsp.config("yamlls", {
@@ -248,7 +241,7 @@ vim.lsp.config("yamlls", {
 	settings = {
 		yaml = {
 			schemaStore = {
-				enable = false, -- schemastore catalog'u otomatik indirir
+				enable = false,
 				url = "",
 				-- url = "https://www.schemastore.org/api/json/catalog.json",
 			},
@@ -292,8 +285,64 @@ vim.lsp.config("lua_ls", {
 	},
 })
 
+vim.lsp.config("kotlin_lsp", {
+	-- cmd = {
+	-- 	vim.fn.expand("~/.local/opt/kotlin-lsp/current/bin/intellij-server"),
+	-- 	"--stdio",
+	-- },
+	cmd = {
+		vim.fn.stdpath("data") .. "/mason/bin/intellij-server",
+		"--stdio",
+	},
+
+	cmd_env = {
+		JAVA_HOME = "/usr/lib/jvm/java-21-openjdk",
+	},
+
+	capabilities = capabilities,
+	on_attach = on_attach,
+
+	filetypes = {
+		"kotlin",
+	},
+
+	root_markers = {
+		{ "settings.gradle.kts", "settings.gradle" },
+		{ "build.gradle.kts", "build.gradle", "pom.xml", "workspace.json" },
+	},
+
+	-- single_file_support eski nvim-lspconfig anahtarıydı; vim.lsp.config'te
+	-- karşılığı workspace_required.
+	workspace_required = true,
+})
+
+-- vim.lsp.config("gradle_ls", {
+-- 	cmd = {
+-- 		vim.fn.stdpath("data") .. "/mason/bin/gradle-language-server",
+-- 	},
+--
+-- 	capabilities = capabilities,
+-- 	on_attach = on_attach,
+--
+-- 	filetypes = {
+-- 		"groovy",
+-- 		"kotlin",
+-- 	},
+--
+-- 	root_markers = {
+-- 		"settings.gradle",
+-- 		"build.gradle",
+-- 	},
+--
+-- 	init_options = {
+-- 		settings = {
+-- 			gradleWrapperEnabled = true,
+-- 		},
+-- 	},
+-- })
+
 -- Enable LSP servers
--- vim.lsp.enable("vscode-spring-boot-tools")
+vim.lsp.enable("docker_compose_language_service")
 vim.lsp.enable("dockerls")
 vim.lsp.enable("rust_analyzer")
 vim.lsp.enable("cssls")
@@ -308,7 +357,7 @@ vim.lsp.enable("emmet_ls")
 vim.lsp.enable("lemminx")
 vim.lsp.enable("jqls")
 vim.lsp.enable("marksman")
-vim.lsp.enable("kotlin_language_server")
+vim.lsp.enable("kotlin_lsp")
 vim.lsp.enable("yamlls")
 vim.lsp.enable("lua_ls")
 vim.lsp.enable("ts_ls")

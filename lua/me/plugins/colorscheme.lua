@@ -81,15 +81,49 @@ return {
 				mocha = function(colors)
 					return {
 						EndOfBuffer = { fg = "#131316" },
-						WinSeparator = { fg = "#131316", bg = "NONE" },
+
+						WinSeparator = {
+							fg = "#131316",
+							bg = "NONE",
+						},
 
 						WinbarPath = {
 							fg = colors.overlay1,
 							italic = true,
 						},
+
+						-- ["@lsp.type.class.java"] = {
+						-- 	fg = colors.blue,
+						-- },
+
+						["@lsp.type.interface.java"] = {
+							-- fg = colors.green,
+							fg = colors.teal,
+						},
+						["@lsp.typemod.class.abstract.java"] = {
+							fg = colors.flamingo,
+						},
+
+						["@lsp.type.enum.java"] = {
+							fg = colors.red,
+						},
 					}
 				end,
 			},
+
+			-- highlight_overrides = {
+			-- 	mocha = function(colors)
+			-- 		return {
+			-- 			EndOfBuffer = { fg = "#131316" },
+			-- 			WinSeparator = { fg = "#131316", bg = "NONE" },
+			--
+			-- 			WinbarPath = {
+			-- 				fg = colors.overlay1,
+			-- 				italic = true,
+			-- 			},
+			-- 		}
+			-- 	end,
+			-- },
 		},
 
 		config = function(_, opts)

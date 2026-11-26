@@ -20,6 +20,7 @@ return {
 		lazy = true,
 	},
 	{ "romainl/vim-cool" },
+	{ "nvim-mini/mini.pick" },
 	{ "MunifTanjim/nui.nvim" },
 	{ "stevearc/dressing.nvim" },
 	{
@@ -76,9 +77,9 @@ return {
 		},
 		-- setting the keybinding for LazyGit with 'keys' is recommended in
 		-- order to load the plugin when the command is run for the first time
-		keys = {
-			{ "<leader>lg", "<cmd>LazyGit<cr>", desc = "LazyGit" },
-		},
+		-- keys = {
+		-- 	{ "<leader>lg", "<cmd>LazyGit<cr>", desc = "LazyGit" },
+		-- },
 	},
 	{
 		"christoomey/vim-tmux-navigator",
@@ -95,7 +96,7 @@ return {
 			{ "<c-j>", "<cmd><C-U>TmuxNavigateDown<cr>" },
 			{ "<c-k>", "<cmd><C-U>TmuxNavigateUp<cr>" },
 			{ "<c-l>", "<cmd><C-U>TmuxNavigateRight<cr>" },
-			{ "<c-\\>", "<cmd><C-U>TmuxNavigatePrevious<cr>" },
+			-- { "<c-\\>", "<cmd><C-U>TmuxNavigatePrevious<cr>" },
 		},
 	},
 }

@@ -84,9 +84,8 @@ return {
 					confirm = { "copy", "close" },
 				},
 				lsp_symbols = {
-					layout = {
-						preset = "sidebar",
-						layout = { position = "right", width = 0.25 },
+					layout = { -- preset = "sidebar, preset = "vscode, preset = "ivy, preset = "select, preset = "dropdown",
+						preset = "dropdown",
 					},
 				},
 				projects = {
@@ -108,26 +107,16 @@ return {
 				explorer = {
 					hidden = false,
 					follow_file = true,
-                    -- ignored = true,
+					-- ignored = true,
 					-- ignore_patterns = { "node_modules", "target", "dist", "build", ".git" },
 					-- exclude = { "**/*.class" },
 
 					filter = function(item, picker)
-						-- Eğer 'Toggle Ignore' kapalıysa (picker.opts.ignored == false)
-						-- ve dosya .class uzantılıysa listeden süz
 						if not picker.opts.ignored and item.file and item.file:match("%.class$") then
 							return false
 						end
 						return true
 					end,
-					-- transform = function(item)
-					-- 	-- Match against file paths or names you want to completely hide
-					-- 	-- if item.file:match("%.class$") or item.file:match("package%-lock%.json") then
-					-- 	if item.file:match("%.class$") then
-					-- 		return false -- returns false to drop/exclude the item
-					-- 	end
-					-- 	return item
-					-- end,
 
 					layout = { preset = "sidebar", preview = false },
 					win = {
@@ -364,7 +353,7 @@ return {
 					},
 				})
 			end,
-			desc = "Smart Find Files",
+			desc = "Fint Files with Opened Buffers",
 		},
 
 		{
@@ -391,7 +380,13 @@ return {
 		{
 			"<leader>fb",
 			function()
-				Snacks.picker.buffers()
+				Snacks.picker.buffers({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Buffers",
 		},
@@ -405,7 +400,13 @@ return {
 		{
 			"<leader>fr",
 			function()
-				Snacks.picker.registers()
+				Snacks.picker.registers({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "vertical"
+						end,
+					},
+				})
 			end,
 			desc = "Registers",
 		},
@@ -434,7 +435,7 @@ return {
 		-- 	desc = "Todo Comments",
 		-- },
 		-- {
-		-- 	"<leader>ft",
+		-- 	"<leader>fv",
 		-- 	function()
 		-- 		Snacks.picker.cliphist()
 		-- 	end,
@@ -457,21 +458,40 @@ return {
 		{
 			"<leader>fh",
 			function()
-				Snacks.picker.help()
+				Snacks.picker.help({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "vertical"
+						end,
+					},
+				})
 			end,
 			desc = "Help Pages",
 		},
 		{
 			"<leader>fm",
 			function()
-				Snacks.picker.man()
+				Snacks.picker.man({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Man Pages",
 		},
 		{
 			"<leader>fu",
 			function()
-				Snacks.picker.undo()
+				Snacks.picker.undo({
+
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "vertical"
+						end,
+					},
+				})
 			end,
 			desc = "Undo History",
 		},
@@ -489,10 +509,20 @@ return {
 			end,
 			desc = "Notifications History",
 		},
+		-- LAYOUTS
+		-- "sidebar, "vscode, "ivy,"ivy_split", "top", "left"
+		-- "right" , "select, "dropdown", "default" , "vertical"
+		-- "telescope", "bottom"
 		{
 			"<leader>fw",
 			function()
-				Snacks.picker.grep_word()
+				Snacks.picker.grep_word({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Grep Word",
 			mode = { "n", "x" },
@@ -502,7 +532,11 @@ return {
 			function()
 				Snacks.picker.grep({
 
-					layout = { preset = "ivy" },
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "vertical"
+						end,
+					},
 				})
 			end,
 			desc = "Grep",
@@ -514,6 +548,41 @@ return {
 			end,
 			desc = "LSP Symbols",
 		},
+
+		{
+			"<leader>jb",
+			function()
+				Snacks.picker.lsp_workspace_symbols({
+					search = "@",
+				})
+			end,
+			desc = "Spring Beans",
+		},
+
+		{
+			"<leader>je",
+			function()
+				Snacks.picker.lsp_workspace_symbols({
+					search = "@/",
+				})
+			end,
+			desc = "Spring Endpoints",
+		},
+		-- {
+		-- 	"<leader>jr",
+		-- 	function()
+		-- 		Snacks.picker.lsp_references()
+		-- 	end,
+		-- 	desc = "LSP References",
+		-- },
+
+		-- {
+		-- 	"<leader>ji",
+		-- 	function()
+		-- 		Snacks.picker.lsp_implementations()
+		-- 	end,
+		-- 	desc = "LSP Implementations",
+		-- },
 		-- {
 		-- 	"<leader>sS",
 		-- 	function()
@@ -522,14 +591,16 @@ return {
 		-- 	desc = "LSP Workspace Symbols",
 		-- },
 		{
-			"<leader>foi",
+			-- "<leader>foi",
+			"<leader>ji",
 			function()
 				Snacks.picker.lsp_incoming_calls()
 			end,
 			desc = "LSP Incoming Calls",
 		},
 		{
-			"<leader>foo",
+			-- "<leader>foo",
+			"<leader>jo",
 			function()
 				Snacks.picker.lsp_outgoing_calls()
 			end,
@@ -563,7 +634,13 @@ return {
 		{
 			"<leader>gf",
 			function()
-				Snacks.picker.git_log_file()
+				Snacks.picker.git_log_file({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Git Log File",
 		},
@@ -584,7 +661,13 @@ return {
 		{
 			"<leader>gl",
 			function()
-				Snacks.picker.git_log()
+				Snacks.picker.git_log({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Git Log",
 		},
@@ -598,7 +681,13 @@ return {
 		{
 			"<leader>gs",
 			function()
-				Snacks.picker.git_status()
+				Snacks.picker.git_status({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Git Status",
 		},
@@ -612,21 +701,40 @@ return {
 		{
 			"<leader>gd",
 			function()
-				Snacks.picker.git_diff()
+				Snacks.picker.git_diff({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "Git Diff (Hunks)",
 		},
 		{
 			"<leader>gi",
 			function()
-				Snacks.picker.gh_issue()
+				Snacks.picker.gh_issue({
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "GitHub Issues",
 		},
 		{
 			"<leader>gI",
 			function()
-				Snacks.picker.gh_issue({ state = "all" })
+				Snacks.picker.gh_issue({
+					state = "all",
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "dropdown"
+						end,
+					},
+				})
 			end,
 			desc = "GitHub Issues (All)",
 		},
@@ -640,7 +748,14 @@ return {
 		{
 			"<leader>gP",
 			function()
-				Snacks.picker.gh_pr({ state = "all" })
+				Snacks.picker.gh_pr({
+					state = "all",
+					layout = {
+						preset = function()
+							return vim.o.columns / vim.o.lines >= 2.2 and "default" or "vertical"
+						end,
+					},
+				})
 			end,
 			desc = "GitHub Pull Requests (All)",
 		},
@@ -698,21 +813,6 @@ return {
 			end,
 			desc = "Toggle Snacks Dim",
 		},
-
-		-- Dim toggle
-		-- {
-		-- 	"<leader>di",
-		-- 	function()
-		-- 		if vim.g.snacks_dim then
-		-- 			Snacks.dim.disable()
-		-- 			vim.g.snacks_dim = false
-		-- 		else
-		-- 			Snacks.dim.enable()
-		-- 			vim.g.snacks_dim = true
-		-- 		end
-		-- 	end,
-		-- 	desc = "Toggle Snacks Dim",
-		-- },
 
 		-- Neovim News
 		{

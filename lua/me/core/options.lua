@@ -132,14 +132,14 @@ local function set_tab_color(color)
 	end
 	last_color = color
 
-	vim.loop.spawn("kitty", {
+	vim.uv.spawn("kitty", {
 		args = { "@", "--to", kitty_socket, "set-colors", "active_tab_background=" .. color },
 		detached = true,
 	}, function() end)
 end
 
 -- local timer = vim.loop.new_timer()
-local timer = assert(vim.loop.new_timer(), "Failed to create timer")
+local timer = assert(vim.uv.new_timer(), "Failed to create timer")
 
 --
 vim.api.nvim_create_autocmd("ModeChanged", {

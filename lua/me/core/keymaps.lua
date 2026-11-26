@@ -17,10 +17,17 @@ keymap.set("n", "<M-j>", ":tabp<CR>", { noremap = true, silent = true })
 vim.keymap.set("n", "<C-w><A-l>", "<CMD>wincmd r<CR>", { silent = true })
 vim.keymap.set("n", "<C-w><A-h>", "<CMD>wincmd R<CR>", { silent = true })
 
-keymap.set("n", ">", "<C-w>>")
-keymap.set("n", "<", "<C-w><")
-keymap.set("n", "+", "<C-w>+")
-keymap.set("n", "-", "<C-w>-")
+-- keymap.set("n", ">", "<C-w>>")
+-- keymap.set("n", "<", "<C-w><")
+-- keymap.set("n", "+", "<C-w>+")
+-- keymap.set("n", "-", "<C-w>-")
+------------------------------------------------------
+keymap.set("n", "<M-Right>", "<C-w>>")
+keymap.set("n", "<M-Left>", "<C-w><")
+keymap.set("n", "<M-Up>", "<C-w>+")
+keymap.set("n", "<M-Down>", "<C-w>-")
+-------------------------------------------------------
+
 
 
 keymap.set("i", "<C-h>", "<Left>")
@@ -50,6 +57,17 @@ keymap.set("n", "<leader>tn", "<cmd>tabnew<CR>", { noremap = true, silent = true
 
 vim.keymap.set("n", "<leader>p", "<cmd>PasteImage<cr>", { desc = "Paste image from clipboard" })
 
+vim.keymap.set(
+  "n",
+  "<leader>cc",
+  "<cmd>Copilot suggestion toggle_auto_trigger<cr>",
+  { desc = "Copilot: Toggle suggestions" }
+)
+
 -- vim.keymap.set({ "n", "x" }, "p", '"0p')
 vim.keymap.set({ "n", "x" }, "gp", '"0p')
 vim.keymap.set({ "n", "x" }, "gP", '"1p')
+
+vim.keymap.set("n", "<leader>o", function()
+	vim.ui.open(vim.fn.expand("%:p:h"))
+end, { desc = "Open current folder in file manager" })

@@ -1,10 +1,10 @@
 return {
 	"mg979/vim-visual-multi",
-	bracnh = "master",
+	branch = "master",
 	event = "BufReadPost",
 	init = function()
 		vim.g.VM_maps = {
-			["find Under"] = "<C-n>",
+			["Find Under"] = "<C-n>",
 			["Find Subword Under"] = "<C-n>",
 			["Add Cursor Down"] = "<C-Down>",
 			["Add Cursor Up"] = "<C-Up>",

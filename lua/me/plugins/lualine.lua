@@ -92,7 +92,8 @@ return {
 
 				{
 					function()
-						local blame = vim.b.gitsigns_blame_line
+						-- gitsigns_blame_line bir string; author alanı _dict sürümünde
+						local blame = vim.b.gitsigns_blame_line_dict
 						return blame and blame.author or ""
 					end,
 					icon = "",
